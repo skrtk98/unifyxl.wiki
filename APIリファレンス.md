@@ -1,0 +1,124 @@
+# API リファレンス
+
+すべて `import unifyxl` または `from unifyxl import ...` で使えます。行と列の番号は 1 始まりです。
+
+## 関数
+
+| 関数 | 説明 |
+|---|---|
+| `load_workbook(source, *, data_only=False)` | xlsx/xlsm または xls を開く。形式は中身で判定する。`source` はパスかバイナリのファイルオブジェクト。`data_only=True` で xlsx の数式の代わりに計算結果を返す |
+| `new_workbook(format="xlsx")` | 新しいブックを作る。`format` は `"xlsx"` か `"xls"` |
+| `detect_format(source)` | ファイルの形式（`"xlsx"` か `"xls"`）を返す。どちらでもなければ `UnsupportedFormatError` |
+| `column_letter(index)` | 列番号を文字にする（`28` → `"AB"`） |
+| `column_index(col)` | 列の文字を番号にする（`"AB"` → `28`）。整数はそのまま検証して返す |
+| `coordinate(row, col)` | `(3, 2)` → `"B3"` |
+| `parse_coordinate(coord)` | `"B3"` → `(3, 2)`（行, 列） |
+| `normalize_color(value)` | 色の指定を `Color` に変換する。`None` は `None` のまま |
+
+## `Workbook`（ブック）
+
+| メンバー | 説明 |
+|---|---|
+| `format` | `"xlsx"` または `"xls"` |
+| `sheetnames` | シート名のリスト |
+| `worksheets` | シートのリスト |
+| `active` | アクティブシート。シートか 0 始まりの位置を代入して変更する |
+| `wb[name]` / `wb[i]` | 名前か 0 始まりの位置でシートを取得する |
+| `del wb[name]` / `del wb[i]` | シートを削除する |
+| `len(wb)`、`name in wb`、`for ws in wb` | シートの数、名前の有無、すべてのシート |
+| `create_sheet(title=None, index=None)` | シートを追加して返す。`index` を省くと末尾 |
+| `remove_sheet(ws)` | シートを削除する |
+| `save(target, format=None)` | 保存する。形式は `format`、拡張子、`self.format` の順に決まり、違う形式なら変換する |
+| `convert(format)` | 別の形式に変換したブックを返す |
+| `theme_colors` | テーマの 12 色（`"RRGGBB"` の文字列のタプル） |
+| `theme_color(index, tint=0.0)` | このブックのテーマで RGB を求めたテーマ色の `Color` を返す |
+| `openpyxl_workbook` | 内部の `openpyxl.Workbook`（xlsx のみ） |
+
+## `Worksheet`（シート）
+
+| メンバー | 説明 |
+|---|---|
+| `title` | シート名（代入で変更できる） |
+| `workbook` | このシートを持つブック |
+| `ws["B3"]`、`ws[3, 2]` | `Cell` を返す |
+| `ws["A1:C3"]` | 行ごとのセルのタプルのタプルを返す |
+| `ws["B3"] = value`、`ws[3, 2] = value` | 値を書き込む |
+| `cell(row, column, value=...)` | `Cell` を返す。`value` を渡すと書き込む。`column` は番号か文字 |
+| `iter_rows(min_row=1, max_row=None, min_col=1, max_col=None, values_only=False)` | 1 行ずつセル（`values_only=True` なら値）のタプルを返す |
+| `values()` | すべての値を 2 次元のリストで返す |
+| `append(values)` | 最後の行の次の行に値を書き込む |
+| `max_row`、`max_column` | 値か書式があるセル、または結合範囲を含む最大の行と列（空なら 0） |
+| `merge_cells(ref)` | 結合して `CellRange` を返す |
+| `unmerge_cells(ref)` | 結合を解除する |
+| `merged_ranges` | 結合範囲（`CellRange`）のリスト |
+| `merged_range_at(row, col)` | そのセルを含む結合範囲。なければ `None` |
+| `get_column_width(col)`、`set_column_width(col, width)` | 列幅（文字数単位）。`None` は既定の幅 |
+| `get_row_height(row)`、`set_row_height(row, height)` | 行の高さ（ポイント）。`None` は既定の高さ |
+| `freeze_panes` | ウィンドウ枠の固定位置（`"B2"` など）。`None` は固定なし |
+| `openpyxl_worksheet` | 内部の openpyxl のワークシート（xlsx のみ） |
+
+## `Cell`（セル）
+
+| メンバー | 説明 |
+|---|---|
+| `row`、`column`、`coordinate` | 行番号、列番号、`"B3"` 形式の座標 |
+| `worksheet` | このセルを持つシート |
+| `value` | 値（代入で書き込む） |
+| `is_formula` | 数式のセルかどうか |
+| `style` | 書式全体（`CellStyle`） |
+| `font`、`fill`、`border`、`alignment`、`number_format` | 書式の各部品。代入すると、その部品だけを変える |
+| `bg_color` | 単色の塗りつぶしの色（`Color` か `None`）。代入すると単色で塗る。`None` で塗りつぶしをなくす |
+| `merged_range` | このセルを含む結合範囲。なければ `None` |
+| `is_merged` | 結合範囲に含まれるかどうか |
+
+## 書式のクラス
+
+すべて不変のデータクラスで、`replace(**changes)` で一部を変えたコピーを作れます。色の引数には `Color`、`"RRGGBB"`、`"#RRGGBB"`、`"AARRGGBB"`、`(r, g, b)` を渡せます。
+
+| クラス | フィールド（既定値） |
+|---|---|
+| `Font` | `name=None`、`size=None`、`bold=False`、`italic=False`、`underline=None`、`strike=False`、`color=None`、`vert_align=None` |
+| `Fill` | `pattern=None`、`fg_color=None`、`bg_color=None`。`Fill.solid(color)` で単色、`background_color` で単色の色 |
+| `Side` | `style=None`、`color=None` |
+| `Border` | `left`、`right`、`top`、`bottom`（各 `Side()`）。`Border.all(style="thin", color=None)` で四辺に同じ線 |
+| `Alignment` | `horizontal="general"`、`vertical="bottom"`、`wrap_text=False`、`shrink_to_fit=False`、`indent=0`、`text_rotation=0` |
+| `CellStyle` | `font`、`fill`、`border`、`alignment`（各既定値）、`number_format="General"`。`without_theme()` でテーマ参照を外したコピー |
+
+指定できる値は [[書式]] を参照してください。値の一覧は次の定数でも取得できます: `unifyxl.styles.FILL_PATTERNS`、`BORDER_STYLES`、`HORIZONTAL_ALIGNMENTS`、`VERTICAL_ALIGNMENTS`、`UNDERLINE_STYLES`。
+
+## `Color`
+
+| メンバー | 説明 |
+|---|---|
+| `Color(rgb, theme=None, tint=0.0)` | 色を作る。`tint` はテーマ色にだけ指定できる（-1.0〜1.0） |
+| `Color.theme_color(index, tint=0.0)` | 既定テーマで RGB を求めたテーマ色を作る |
+| `rgb` | `"RRGGBB"`（テーマ色では tint を反映した値） |
+| `theme`、`tint`、`is_theme` | テーマの色番号、明るさの調整値、テーマ色かどうか |
+| `without_theme()` | テーマ参照を外した同じ見た目の色 |
+
+`==` は `rgb`、`theme`、`tint` がすべて一致するときだけ真です。文字列とは等しくなりません。
+
+`THEME_COLOR_NAMES` はテーマの色番号の名前（`"lt1"`、`"dk1"`、…）のタプルです。
+
+## `CellRange`
+
+| メンバー | 説明 |
+|---|---|
+| `CellRange(min_row, min_col, max_row, max_col)` | 範囲を作る（終端を含む） |
+| `CellRange.parse(ref)` | `"A1:C3"` や `"B2"` から作る |
+| `min_row`、`min_col`、`max_row`、`max_col` | 範囲の端 |
+| `coord`、`str(r)` | `"A1:C3"` |
+| `start` | 左上の `(行, 列)` |
+| `size` | `(行数, 列数)` |
+| `(row, col) in r`、`"B2" in r` | セルが範囲内か |
+| `cells()` | 範囲内のすべての `(行, 列)` |
+| `intersects(other)` | 別の範囲と重なるか |
+
+## 例外
+
+| 例外 | 説明 |
+|---|---|
+| `UnifyXLError` | unifyxl 独自の例外の基底クラス |
+| `MergedCellError` | 結合範囲の左上以外のセルに値を書き込んだ |
+| `FormatLimitError` | 形式の上限を超えた（`ValueError` のサブクラスでもある） |
+| `UnsupportedFormatError` | xlsx でも xls でもないファイル（`ValueError` のサブクラスでもある） |
