@@ -80,11 +80,18 @@
 | `Font` | `name=None`、`size=None`、`bold=False`、`italic=False`、`underline=None`、`strike=False`、`color=None`、`vert_align=None` |
 | `Fill` | `pattern=None`、`fg_color=None`、`bg_color=None`。`Fill.solid(color)` で単色、`background_color` で単色の色 |
 | `Side` | `style=None`、`color=None` |
-| `Border` | `left`、`right`、`top`、`bottom`（各 `Side()`）。`Border.all(style="thin", color=None)` で四辺に同じ線 |
-| `Alignment` | `horizontal="general"`、`vertical="bottom"`、`wrap_text=False`、`shrink_to_fit=False`、`indent=0`、`text_rotation=0` |
+| `Border` | `left`、`right`、`top`、`bottom`（各 `Side()`）。`Border.all(style=BorderStyle.THIN, color=None)` で四辺に同じ線 |
+| `Alignment` | `horizontal=HorizontalAlignment.GENERAL`、`vertical=VerticalAlignment.BOTTOM`、`wrap_text=False`、`shrink_to_fit=False`、`indent=0`、`text_rotation=0` |
 | `CellStyle` | `font`、`fill`、`border`、`alignment`（各既定値）、`number_format="General"`。`without_theme()` でテーマ参照を外したコピー |
 
-指定できる値は [[書式]] を参照してください。値の一覧は次の定数でも取得できます: `unifyxl.styles.FILL_PATTERNS`、`BORDER_STYLES`、`HORIZONTAL_ALIGNMENTS`、`VERTICAL_ALIGNMENTS`、`UNDERLINE_STYLES`。
+書式の名前は次の `StrEnum` で指定します。値の一覧は `list(BorderStyle)` のように取得できます。詳しくは [[書式]] を参照してください。
+
+| 列挙型 | 対象 |
+|---|---|
+| `BorderStyle` | `Side.style`、`Border.all()` の線の種類 |
+| `FillPattern` | `Fill.pattern` |
+| `HorizontalAlignment`、`VerticalAlignment` | `Alignment.horizontal`、`Alignment.vertical` |
+| `UnderlineStyle`、`VertAlign` | `Font.underline`、`Font.vert_align` |
 
 ## `Color`
 
@@ -93,12 +100,12 @@
 | `Color(rgb, theme=None, tint=0.0)` | 色を作る。`tint` はテーマ色にだけ指定できる（-1.0〜1.0） |
 | `Color.theme_color(index, tint=0.0)` | 既定テーマで RGB を求めたテーマ色を作る |
 | `rgb` | `"RRGGBB"`（テーマ色では tint を反映した値） |
-| `theme`、`tint`、`is_theme` | テーマの色番号、明るさの調整値、テーマ色かどうか |
+| `theme`、`tint`、`is_theme` | テーマの色番号（`ThemeColor`）、明るさの調整値、テーマ色かどうか |
 | `without_theme()` | テーマ参照を外した同じ見た目の色 |
 
 `==` は `rgb`、`theme`、`tint` がすべて一致するときだけ真です。文字列とは等しくなりません。
 
-`THEME_COLOR_NAMES` はテーマの色番号の名前（`"lt1"`、`"dk1"`、…）のタプルです。
+テーマの色番号は `ThemeColor`（`IntEnum`。`ThemeColor.ACCENT1 == 4` など）で指定できます。詳しくは [[色とテーマ色]] を参照してください。`THEME_COLOR_NAMES` はテーマの色番号の名前（`"lt1"`、`"dk1"`、…）のタプルです。
 
 ## `CellRange`
 
