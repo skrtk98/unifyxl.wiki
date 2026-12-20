@@ -53,8 +53,13 @@
 | `merged_ranges` | 結合範囲（`CellRange`）のリスト |
 | `merged_range_at(row, col)` | そのセルを含む結合範囲。なければ `None` |
 | `get_column_width(col)`、`set_column_width(col, width)` | 列幅（文字数単位）。`None` は既定の幅 |
-| `get_row_height(row)`、`set_row_height(row, height)` | 行の高さ（ポイント）。`None` は既定の高さ |
+| `get_row_height(row)`、`set_row_height(row, height)` | 行の高さ（ポイント、409.5 まで）。`None` は既定の高さ |
 | `freeze_panes` | ウィンドウ枠の固定位置（`"B2"` など）。`None` は固定なし |
+| `shapes` | シート上の図形（`Shape`）のタプル（xlsx のみ） |
+| `add_shape(anchor, geometry="rect", *, text="", fill=None, line=None, name=None)` | 図形を追加して返す（xlsx のみ） |
+| `add_text_box(anchor, text="", *, fill=None, line=None, name=None)` | テキストボックスを追加して返す（xlsx のみ） |
+| `add_connector(anchor, geometry="line", *, flip_horizontal=False, flip_vertical=False, line=None, name=None)` | 線やコネクタを追加して返す（xlsx のみ） |
+| `remove_shape(shape)` | 図形を削除する（xlsx のみ） |
 | `openpyxl_worksheet` | 内部の openpyxl のワークシート（xlsx のみ） |
 
 ## `Cell`（セル）
@@ -107,6 +112,34 @@
 
 テーマの色番号は `ThemeColor`（`IntEnum`。`ThemeColor.ACCENT1 == 4` など）で指定できます。詳しくは [[色とテーマ色]] を参照してください。`THEME_COLOR_NAMES` はテーマの色番号の名前（`"lt1"`、`"dk1"`、…）のタプルです。
 
+## 図形
+
+詳しくは [[図形]] を参照してください。長さの単位はポイントです。
+
+| クラス | 内容 |
+|---|---|
+| `Shape` | 図形の操作用オブジェクト。`kind`、`name`、`description`、`hidden`、`id`、`geometry`、`anchor`、`bounds`、`rotation`、`flip_horizontal`、`flip_vertical`、`fill`、`line`、`text`、`paragraphs`、`text_link`、`shapes`、`parent`、`worksheet` |
+| `TwoCellAnchor(start, end, placement=Placement.MOVE_AND_SIZE)` | 左上と右下の点で決まる位置 |
+| `OneCellAnchor(start, width, height)` | 左上の点と大きさ |
+| `AbsoluteAnchor(left, top, width, height)` | シート上の位置と大きさ |
+| `AnchorPoint(row, column, row_offset=0.0, column_offset=0.0)` | セルの中の点 |
+| `ShapeAnchor` | 上の 3 つの位置の型の別名 |
+| `ShapeBounds(left, top, width, height)` | シート上の矩形 |
+| `ShapeFill(kind=FillKind.NONE, color=None, transparency=0.0)` | 塗りつぶし。`ShapeFill.solid(color, transparency=0.0)`、`ShapeFill.none()` |
+| `ShapeLine(fill=ShapeFill(), width=0.75, dash=LineDash.SOLID)` | 枠線 |
+| `TextParagraph(runs=(), alignment=None)` | 段落。`text` で文字列 |
+| `TextRun(text, font_name=None, size=None, bold=None, italic=None, underline=None, color=None)` | 同じ書式の文字の並び |
+
+`Shape` 以外は不変のデータクラスです（`ShapeFill`、`ShapeLine`、`TextParagraph`、`TextRun` は `replace()` で一部を変えたコピーを作れます）。
+
+| 列挙型 | 値 |
+|---|---|
+| `ShapeKind` | `SHAPE`、`TEXT_BOX`、`CONNECTOR`、`GROUP`、`PICTURE`、`CHART`、`OTHER` |
+| `FillKind` | `NONE`、`SOLID`、`GRADIENT`、`PICTURE`、`PATTERN` |
+| `LineDash` | `SOLID`、`DOT`、`DASH`、`LONG_DASH`、`DASH_DOT`、`LONG_DASH_DOT`、`LONG_DASH_DOT_DOT`、`SYSTEM_DASH`、`SYSTEM_DOT`、`SYSTEM_DASH_DOT`、`SYSTEM_DASH_DOT_DOT` |
+| `Placement` | `MOVE_AND_SIZE`、`MOVE`、`FREE` |
+| `TextAlignment` | `LEFT`、`CENTER`、`RIGHT`、`JUSTIFY`、`JUSTIFY_LOW`、`DISTRIBUTED`、`THAI_DISTRIBUTED` |
+
 ## `CellRange`
 
 | メンバー | 説明 |
@@ -129,3 +162,5 @@
 | `MergedCellError` | 結合範囲の左上以外のセルに値を書き込んだ |
 | `FormatLimitError` | 形式の上限を超えた（`ValueError` のサブクラスでもある） |
 | `UnsupportedFormatError` | xlsx でも xls でもないファイル（`ValueError` のサブクラスでもある） |
+| `UnsupportedFeatureError` | その形式で扱えない機能（xls の図形）。`NotImplementedError` のサブクラスでもある |
+| `ShapeLossWarning` | 保存や変換で図形が失われるときの警告（`UserWarning` のサブクラス） |
